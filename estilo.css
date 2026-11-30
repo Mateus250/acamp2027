@@ -417,3 +417,29 @@ footer a:not(.btn){color:#fff;text-decoration:underline;text-underline-offset:3p
 /* compra só de camiseta */
 form.so-camisa .nao-camisa{display:none!important}
 .cupom.cupom-mini{max-width:340px}.cupom.cupom-mini .f{font-size:13px}.cupom.cupom-mini input{padding-top:9px;padding-bottom:9px}.cupom.cupom-mini .btn{padding:9px 16px}
+
+/* saúde */
+.saude{margin:4px 0 18px;padding:16px;min-width:0;border-radius:18px;background:#EEF8F6;border:2px solid #D2ECE7}
+.saude legend{font-weight:800;padding:0 6px;margin-left:-6px;font-size:1.02rem}
+.saude-q{margin:0 0 8px;font-weight:600}
+.saude-op{display:flex;gap:10px;margin-bottom:4px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.pill span{display:block;min-width:92px;text-align:center;padding:11px 18px;border-radius:999px;border:2px solid #9CC3CB;background:#fff;font-weight:700;transition:background .15s,border-color .15s,transform .15s}
+.pill input:checked+span{border-color:var(--lagoon);background:#D5F0EC;box-shadow:inset 0 0 0 2px var(--lagoon)}
+.pill input:focus-visible+span{outline:3px solid var(--ray);outline-offset:2px}
+.pill:active span{transform:scale(.97)}
+.saude .f{margin-top:12px}
+.saude .opc{font-weight:400;color:#3D5A66}
+#medicQual{animation:saudeIn .25s ease}
+@keyframes saudeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.saude-nota{margin:12px 0 0;font-size:.86rem;color:#3D5A66}
+
+/* modo leve (celulares mais simples): sem efeitos pesados, tudo aparece na hora */
+.lite .rv,.lite .rv-h{opacity:1!important;transform:none!important;transition:none!important}
+.lite .wave svg,.lite .belt,.lite .pulse::after,.lite .tm-agua i,.lite .mapa .onda,.lite .mapa .rota,.lite .mapa .pino{animation:none!important}
+.lite .rays{display:none}
+.lite .theme-countdown,.lite .suspense-pill{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite .sp-card.sealed .sp-art,.lite .sp-card.sealed .sp-info,.lite .sp-card.sealed .sp-sil,.lite .sp-lit .sp-art,.lite .sp-lit .sp-sil{filter:brightness(.12)!important}
+.lite .foot-logo svg:not(.revealed){filter:none!important;opacity:.12!important}
+.lite .sp-diver{filter:none}

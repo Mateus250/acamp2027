@@ -222,7 +222,7 @@ const renderSum0 = () => { const l = activeLot(), tot = finalPrice();
   const form = $('#f'); if (!form || !$('#modoBox')) return;
   const marca = (el) => { if (el) el.classList.add('nao-camisa'); };
   marca(form.elements.birth && form.elements.birth.closest('label'));
-  marca($('.chk.adult')); marca($('#pais')); marca($('#diasBox')); marca($('.chk.noshirt')); marca($('.termos-card h4'));
+  marca($('.chk.adult')); marca($('#pais')); marca($('#saudeBox')); marca($('#diasBox')); marca($('.chk.noshirt')); marca($('.termos-card h4'));
   ['termo_financeiro', 'termo_imagem', 'termo_bens'].forEach((n) => { const i = form.elements[n]; if (i) { marca(i.closest('label')); marca($('[data-e=' + n + ']')); } });
   const cupLbl = $('.cupom label'), cupTxt = cupLbl ? cupLbl.textContent : '';
   let modoAntes = soCamisa();
@@ -244,6 +244,18 @@ const renderSum0 = () => { const l = activeLot(), tot = finalPrice();
   };
   $('#modoBox').addEventListener('change', (ev) => { if (ev.target.name === 'modo') aplica(); });
   aplica();
+})();
+/* saúde: mostra o campo "qual remédio" quando marcar Sim */
+(() => {
+  const box = $('#saudeBox'); if (!box) return;
+  const qual = $('#medicQual');
+  box.addEventListener('change', (ev) => {
+    if (ev.target.name !== 'medic') return;
+    const sim = ev.target.value === 'sim';
+    qual.classList.toggle('hide', !sim);
+    setErr('medic', '');
+    if (sim) setTimeout(() => qual.querySelector('textarea').focus(), 50);
+  });
 })();
 renderSum();
 const step1 = $('#done .steps > li'), step1Pix = step1 ? step1.innerHTML : '';
@@ -313,11 +325,18 @@ f.addEventListener('submit', async (ev) => {
     resp1_phone: (f.elements.resp1_phone ? f.elements.resp1_phone.value.trim() : ''),
     resp2_name: (f.elements.resp2_name ? f.elements.resp2_name.value.trim() : ''),
     resp2_cpf: (f.elements.resp2_cpf ? f.elements.resp2_cpf.value.trim() : ''),
-    resp2_phone: (f.elements.resp2_phone ? f.elements.resp2_phone.value.trim() : '')
+    resp2_phone: (f.elements.resp2_phone ? f.elements.resp2_phone.value.trim() : ''),
+    medic: (f.querySelector('input[name=medic]:checked') || {}).value || '',
+    medic_qual: (f.elements.medic_qual ? f.elements.medic_qual.value.trim() : ''),
+    obs_saude: (f.elements.obs_saude ? f.elements.obs_saude.value.trim() : '')
   };
   let first = null; const bad = (k, m) => { setErr(k, m); first = first || f.elements[k]; };
   if (v.name.split(/\s+/).filter(Boolean).length < 2) bad('name', 'Digite seu nome completo.');
   if (!validaCPF(v.cpf)) bad('cpf', 'Digite um CPF válido (11 dígitos).');
+  if (!soCamisa()) {   /* saúde: remédio de uso contínuo */
+    if (!v.medic) { setErr('medic', 'Responda se toma algum remédio de uso contínuo.'); first = first || f.querySelector('input[name=medic]'); }
+    else if (v.medic === 'sim' && v.medic_qual.length < 3) bad('medic_qual', 'Escreva qual remédio você toma.');
+  }
   const phoneDig = digits(v.phone);
   if (phoneDig.length < 10 || phoneDig.length > 11) bad('phone', 'Digite o WhatsApp com DDD (10 ou 11 dígitos).');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.email)) bad('email', 'Digite um e-mail válido. É para lá que vão a confirmação e o seu código.');
@@ -428,6 +447,8 @@ f.addEventListener('submit', async (ev) => {
     soCamisa() ? 'Doc (camiseta): ' + cpfDig : 'CPF: ' + cpfDig,   /* compra de camiseta não conta como inscrição repetida */
     minor && v.resp1_cpf ? 'Resp1 CPF: ' + digits(v.resp1_cpf) : '',
     minor && v.resp2_cpf ? 'Resp2 CPF: ' + digits(v.resp2_cpf) : '',
+    soCamisa() ? '' : v.medic === 'sim' ? 'Medicação: SIM, ' + v.medic_qual.replace(/\s+/g, ' ') : 'Medicação: não',
+    !soCamisa() && v.obs_saude ? 'Saúde/obs: ' + v.obs_saude.replace(/\s+/g, ' ') : '',
     isDayUse() ? 'Day use: ' + diasSel().map((d) => d.label).join(', ') : '',
     coupon && !isDayUse() ? 'Cupom: ' + (coupon.code ? coupon.code + ' · ' : '') + coupon.church + ' (' + couponLabel(coupon) + ')' : '',
     camisaSel && !semCamisa() ? 'Camiseta: ' + camisaNome(camisaSel) + ' · ' + v.shirt + ' · ' + brl(precoCamisa()) + (precoCamisa() !== camisaSel.price ? ' (com cupom, cheia ' + brl(camisaSel.price) + ')' : '') + ' (incluída no total)' : '',
@@ -776,8 +797,11 @@ function lanterna(track) {
   const count = (el) => { const target = parseInt(el.textContent, 10) || 0; const t0 = performance.now(); const tick = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))) + ' m'; if (k < 1) requestAnimationFrame(tick); }; el.textContent = '0 m'; requestAnimationFrame(tick); };
   const watch = [...document.querySelectorAll('.rv, .rv-h, .depth')];
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add('in'); if (e.target.classList.contains('depth')) count(e.target); io.unobserve(e.target); }), { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; e.target.classList.add('in'); if (e.target.classList.contains('depth')) count(e.target); io.unobserve(e.target); }), { threshold: 0, rootMargin: '0px 0px -8% 0px' }   /* threshold 0: blocos altos (como o formulário) também aparecem em telas pequenas */);
     watch.forEach((el) => io.observe(el));
+    /* rede de segurança: o que já passou da tela aparece de qualquer jeito */
+    const seguro = () => watch.forEach((el) => { if (!el.classList.contains('in') && el.getBoundingClientRect().top < innerHeight) el.classList.add('in'); });
+    addEventListener('scroll', () => { clearTimeout(seguro.t); seguro.t = setTimeout(seguro, 250); }, { passive: true });
   } else watch.forEach((el) => el.classList.add('in'));
 
   /* letras reagem ao dedo ou ao mouse */
@@ -802,7 +826,8 @@ function lanterna(track) {
   /* modo leve: celular fraco, economia de dados ou quadros lentos nos primeiros segundos */
   let lite = false, sampled = 0, slow = 0;
   const goLite = () => { if (lite) return; lite = true; document.documentElement.classList.add('lite'); dz.style.filter = 'none'; melting = false; if (cx) cx.clearRect(0, 0, W, H); cv.style.display = 'none'; };
-  if ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.connection && navigator.connection.saveData)) goLite();
+  /* celular mais simples: pouca memória, poucos núcleos ou economia de dados */
+  if ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.connection && navigator.connection.saveData) || /[?&]leve\b/.test(location.search)) goLite();
   const rays = document.querySelector('.rays'); let docH = document.documentElement.scrollHeight;
   addEventListener('resize', () => { docH = document.documentElement.scrollHeight; }); setInterval(() => { docH = document.documentElement.scrollHeight; }, 2000);
   /* no celular, quando o dedo sai da tela as letras voltam ao lugar */
@@ -819,7 +844,7 @@ function lanterna(track) {
     const depth = Math.min(1, scrollY / Math.max(1, docH - innerHeight));
     /* parallax suave do herói; os raios de sol apagam conforme você desce */
     /* mede os primeiros quadros de rolagem: se estiverem lentos, liga o modo leve */
-    if (!lite && t > 1200 && sampled < 90 && t - lastScrollAt < 180) { sampled++; if (dt > 0.022) slow++; if (sampled === 90 && slow > 30) goLite(); }
+    if (!lite && t > 1200 && sampled < 60 && t - lastScrollAt < 180) { sampled++; if (dt > 0.022) slow++; if (sampled === 60 && slow > 15) goLite(); }
     /* a água embaralha e apaga o topo conforme a pessoa rola; só mexe enquanto rola */
     if (heroOn) {
       const mp = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.72)));

@@ -15,7 +15,7 @@ if (window.location.hostname && window.location.hostname.indexOf('acampimersos.c
 <link rel="preload" href="fontes/figtree-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="estilo.css?v=20261122b">
+<link rel="stylesheet" href="estilo.css?v=20261130b">
 </head>
 <body>
 <div id="preview" hidden><b>PRÉVIA com dados de exemplo.</b> Antes de divulgar, troque no arquivo app.js: datas, valores e WhatsApp. Depois desligue este aviso.</div>
@@ -147,6 +147,18 @@ if (window.location.hostname && window.location.hostname.indexOf('acampimersos.c
           <label class="f" style="grid-column: 1 / -1;">Celular / WhatsApp do 2º responsável<input type="tel" name="resp2_phone" inputmode="tel" placeholder="(19) 99999-9999"><div class="err" data-e="resp2_phone"></div></label>
         </div>
       </div>
+      <fieldset class="saude" id="saudeBox">
+        <legend>Saúde</legend>
+        <p class="saude-q">Toma algum remédio de uso contínuo?</p>
+        <div class="saude-op" role="radiogroup" aria-label="Toma algum remédio de uso contínuo?">
+          <label class="pill"><input type="radio" name="medic" value="nao"><span>Não</span></label>
+          <label class="pill"><input type="radio" name="medic" value="sim"><span>Sim</span></label>
+        </div>
+        <div class="err" data-e="medic"></div>
+        <label class="f hide" id="medicQual">Qual remédio, a dose e o horário?<textarea name="medic_qual" rows="2" placeholder="Ex.: nome do remédio, 1 comprimido de manhã"></textarea><div class="err" data-e="medic_qual"></div></label>
+        <label class="f">Alguma alergia ou observação para a equipe? <small class="opc">(opcional)</small><textarea name="obs_saude" rows="2" placeholder="Ex.: alergia a algum alimento ou remédio, não pode tomar algum remédio…"></textarea></label>
+        <p class="saude-nota">Essas informações ficam só com a liderança do acampamento, para cuidarmos bem de você.</p>
+      </fieldset>
       <fieldset class="modo" id="modoBox">
         <legend>Como você vai participar?</legend>
         <div class="opts modo-opts">
@@ -272,6 +284,6 @@ if (window.location.hostname && window.location.hostname.indexOf('acampimersos.c
   <button type="button" class="cam-lb-seta prox" id="camLbProx" aria-label="Próxima camiseta">›</button>
   <div class="cam-lb-rodape"><span id="camLbNome"></span><button type="button" class="btn" id="camLbEscolher">Escolher esta</button></div>
 </div>
-<script defer src="app.js?v=20261122b"></script>
+<script defer src="app.js?v=20261130b"></script>
 </body>
 </html>
