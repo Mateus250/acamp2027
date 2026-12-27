@@ -158,6 +158,13 @@ section[hidden]{display:none}
 .pill.atrasado{background:var(--coral-soft);color:var(--coral)}
 .pill.equipante{background:var(--sun-soft);color:var(--ink);border:1px solid var(--sun)}
 .pill.acampante{background:var(--water-soft);color:var(--ink)}
+.pv-ant{font-size:12px;font-weight:400;color:var(--muted)}
+.pv-edit{grid-column:1/-1;margin-top:6px}
+.pv-lbl{display:grid;gap:4px;font-weight:600;font-size:13px}
+.pv-acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pv-msg{font-size:12px;color:var(--coral);margin-top:4px}
+.pv-conf{background:var(--sun-soft,#FFF3D6);border:1px solid var(--sun,#FFD27A);border-radius:10px;padding:10px 12px}
+.pv-lock{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:6px}
 .saude-tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;background:#FDE8E4;color:#8A2D1C;border:1px solid #F4C3B8}
 .saude-box{background:#FDF1EE;border:1px solid #F4C3B8;border-radius:10px;padding:8px 10px;margin:2px 0 6px}
 /* aba Camisetas */
@@ -1748,14 +1755,16 @@ function salvarAcampante(id){
   const nid=id||newId(); saveDoc("acampantes",nid,doc); toast(id?"Acampante atualizado":"Acampante adicionado"); abrirAcampante(nid);
 }
 function abrirAcampante(id){
-  const a=acharA(id); if(!a) return closeDlg();
+  const a=acharA(id); if(!a) return closeDlg(); S.fichaId=id;
   const t=totais(a), s=statusAcampante(a);
   const eq = isEquipante(a);
   const cupCode = a.cupom || extractCupomFromObs(a.obs);
 
   const ps=(a.parcelas||[]).map((p,i)=>{const sp=statusParcela(p);
     const wa=waLink(a.telefone,`Olá, ${a.nome.split(" ")[0]}! Passando para lembrar da parcela ${p.n} de ${a.parcelas.length} do ${S.config.nome}, no valor de ${fmt(p.valor-p.pago)}, com vencimento em ${fmtDate(p.venc)}. Qualquer dúvida é só chamar!`);
-    return`<div class="parc"><div><div class="pt">Parcela ${p.n} de ${a.parcelas.length}, ${fmt(p.valor)}</div><div class="pd">Vence ${fmtDate(p.venc)}${p.pago?`, pago ${fmt(p.pago)}${p.dataPag?" em "+fmtDate(p.dataPag):""}`:""}</div></div>${pill(sp)}
+    const editavel=canEdit()&&!(Number(p.pago)>0);   /* só parcela sem nenhum pagamento */
+    return`<div class="parc"><div><div class="pt">Parcela ${p.n} de ${a.parcelas.length}, ${fmt(p.valor)}${p.valorAnterior?` <span class="pv-ant">(antes ${fmt(p.valorAnterior)})</span>`:""}</div><div class="pd">Vence ${fmtDate(p.venc)}${p.pago?`, pago ${fmt(p.pago)}${p.dataPag?" em "+fmtDate(p.dataPag):""}`:""}</div></div>${pill(sp)}
+    ${editavel?`<div class="pv-edit" id="pvBox${i}"><button class="btn ghost small" onclick="pvAbre(${i})">✎ Editar valor</button></div>`:canEdit()?`<div class="pv-lock">🔒 Valor bloqueado: esta parcela já tem pagamento registrado</div>`:""}
     ${canEdit()?`<div class="parc-actions">${sp!=="pago"?`<button class="btn small" onclick="quitar('${a.id}',${i})">Marcar como paga</button>`:""}${p.pago>0?`<button class="btn ghost small" onclick="desfazer('${a.id}',${i})">Desfazer pagamento</button>`:""}
       ${sp!=="pago"?`<input inputmode="decimal" placeholder="Valor pago" aria-label="Valor pago" id="pp${i}"><button class="btn ghost small" onclick="parcial('${a.id}',${i})">Registrar valor pago</button>`:""}
       ${sp!=="pago"&&wa?`<a class="btn ghost small" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Lembrar no WhatsApp</a>`:""}</div>`:""}</div>`}).join("");
@@ -2941,6 +2950,34 @@ function renderCamisetas(){
 }
 function setFiltroCam(v){S.filtroCam=v;renderCamisetas()}
 function setOrigemCam(v){S.origemCam=v;renderCamisetas()}
+
+
+/* ---------- Editar valor de parcela pendente (manual, pessoa por pessoa) ---------- */
+let pvAtual=null;   /* {id,i} da janela aberta */
+function pvAbre(i){
+  const box=$("#pvBox"+i); if(!box) return; const a=acharA(S.fichaId); if(!a) return; const p=a.parcelas[i];
+  box.innerHTML=`<label class="pv-lbl">Novo valor desta parcela (R$)<input id="pvIn${i}" inputmode="decimal" placeholder="Ex.: 495,00" value="${(p.valor/100).toFixed(2).replace(".",",")}"></label>
+    <div class="pv-acts"><button class="btn small" onclick="pvConfere(${i})">Salvar</button><button class="btn ghost small" onclick="abrirAcampante('${a.id}')">Cancelar</button></div><div class="pv-msg" id="pvMsg${i}"></div>`;
+  const inp=$("#pvIn"+i); inp.focus(); inp.select();
+}
+function pvConfere(i){
+  const a=acharA(S.fichaId); if(!a) return; const p=a.parcelas[i];
+  if(Number(p.pago)>0){toast("Esta parcela já tem pagamento: o valor não pode ser alterado");return abrirAcampante(a.id)}
+  const novo=parseMoney($("#pvIn"+i).value);
+  if(!novo||isNaN(novo)||novo<=0) return ($("#pvMsg"+i).textContent="Digite o valor, ex.: 495,00");
+  if(novo===p.valor) return ($("#pvMsg"+i).textContent="O valor é o mesmo de hoje");
+  $("#pvBox"+i).innerHTML=`<div class="pv-conf">Alterar de <b>${fmt(p.valor)}</b> para <b>${fmt(novo)}</b>?
+    <div class="pv-acts"><button class="btn small" onclick="pvSalva(${i},${novo},${p.valor})">Sim, alterar</button><button class="btn ghost small" onclick="abrirAcampante('${a.id}')">Não</button></div></div>`;
+}
+async function pvSalva(i,novo,antigo){
+  const a=acharA(S.fichaId); if(!a) return; const ps=a.parcelas.map(p=>({...p}));
+  if(Number(ps[i].pago)>0||ps[i].valor!==antigo){toast("A parcela mudou enquanto você editava. Confira de novo.");return abrirAcampante(a.id)}
+  ps[i].valor=novo;
+  if(!ps[i].valorAnterior) ps[i].valorAnterior=antigo;   /* guarda o valor original da parcela */
+  ps[i].alteradoEm=todayISO();
+  await saveDoc("acampantes",a.id,{...strip(a),parcelas:ps});   /* só o campo parcelas muda */
+  toast(`Parcela alterada para ${fmt(novo)}`); abrirAcampante(a.id);
+}
 
 function goTab(t){
   if(S.tab === "checkin" && t !== "checkin"){
