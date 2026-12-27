@@ -14,9 +14,9 @@ export async function handleCheckout(body, env, requestId) {
   log('CHECKOUT', `[${requestId}] Iniciando geração de link de checkout...`, body);
   let { codigo, nome, valor, email, telefone, phone, documento, cpf, customer } = body;
 
-  if (!codigo || !valor) {
-    logError('CHECKOUT', `[${requestId}] Validação falhou: codigo ou valor ausentes`, { codigo, valor });
-    return json(400, { error: 'codigo e valor (em centavos) são obrigatórios.' });
+  if (!codigo) {
+    logError('CHECKOUT', `[${requestId}] Validação falhou: codigo ausente`, { codigo });
+    return json(400, { error: 'codigo é obrigatório.' });
   }
 
   if (!env.INFINITEPAY_API_KEY) {
@@ -33,7 +33,9 @@ export async function handleCheckout(body, env, requestId) {
   let telFinal = telefone || phone || (customer && (customer.phone || customer.phone_number));
   let nomeFinal = nome || (customer && customer.name);
 
-  if ((!docFinal || !emailFinal || !telFinal) && env.SUPABASE_URL && env.supabaseReadAuthKey) {
+  /* O VALOR A COBRAR VEM SEMPRE DO BANCO (o que falta pagar nas parcelas), nunca do navegador.
+     Assim, se o admin alterar o valor de uma parcela, todo link novo já sai com o valor novo. */
+  if (env.SUPABASE_URL && env.supabaseReadAuthKey) {
     try {
       const acampante = await findAcampanteByCodigo({
         supabaseUrl: env.SUPABASE_URL,
@@ -41,6 +43,17 @@ export async function handleCheckout(body, env, requestId) {
         codigo,
         requestId
       });
+      if (!acampante) {
+        logError('CHECKOUT', `[${requestId}] Inscrição não encontrada para o código ${codigo}`);
+        return json(404, { error: 'Inscrição não encontrada.' });
+      }
+      const parc = Array.isArray(acampante.parcelas) ? acampante.parcelas : [];
+      const total = parc.reduce((t, p) => t + (Number(p.valor) || 0), 0);
+      const pago = parc.reduce((t, p) => t + Math.min(Number(p.pago) || 0, Number(p.valor) || 0), 0);
+      const falta = Math.max(0, total - pago);
+      if (falta <= 0) return json(409, { error: 'Esta inscrição já está paga.' });
+      if (Number(valor) !== falta) log('CHECKOUT', `[${requestId}] Valor do navegador (${valor}) trocado pelo valor do banco (${falta})`);
+      valor = falta;
       if (acampante) {
         nomeFinal = nomeFinal || acampante.nome;
         emailFinal = emailFinal || acampante.email;
@@ -49,8 +62,11 @@ export async function handleCheckout(body, env, requestId) {
         log('CHECKOUT', `[${requestId}] Dados recuperados do Supabase: Nome='${nomeFinal}', Email='${emailFinal}', CPF='${docFinal ? '***' : 'não encontrado'}'`);
       }
     } catch (e) {
-      logError('CHECKOUT', `[${requestId}] Aviso ao buscar dados do acampante:`, e.message);
+      logError('CHECKOUT', `[${requestId}] Erro ao buscar a inscrição:`, e.message);
+      return json(503, { error: 'Não foi possível conferir o valor da inscrição agora. Tente de novo em instantes.' });
     }
+  } else {
+    return json(500, { error: 'Supabase não configurado no backend: não dá para conferir o valor.' });
   }
 
   const customerData = {
